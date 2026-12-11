@@ -74,14 +74,33 @@ that often too; plugins that cache their tokens, as most do, don't mind.
 
 ## Install
 
-Requires Go 1.27+ and OpenSSH (`ssh` on your `PATH`).
+kubectl-bastion needs OpenSSH (`ssh` on your `PATH`). The binary has to be on
+the `PATH` that kubectl sees, since kubectl runs it as the exec plugin.
+
+With Homebrew (macOS and Linux):
+
+```sh
+brew tap dedo1911/kubectl-bastion https://github.com/dedo1911/kubectl-bastion
+brew install dedo1911/kubectl-bastion/kubectl-bastion
+```
+
+Use the full name the first time: Homebrew doesn't load casks from third-party
+taps by their short name until they are trusted, and installing by full name
+trusts it. Afterwards `brew upgrade kubectl-bastion` keeps it up to date.
+
+From the [releases](https://github.com/dedo1911/kubectl-bastion/releases):
+archives for Linux, macOS and Windows (amd64 and arm64). Put `kubectl-bastion`
+somewhere on your `PATH`. On macOS, clear the quarantine flag of a binary you
+download by hand first: `xattr -d com.apple.quarantine kubectl-bastion`
+(Homebrew does this for you).
+
+With Go 1.27+:
 
 ```sh
 go install github.com/dedo1911/kubectl-bastion/cmd/kubectl-bastion@latest
 ```
 
-or, from a clone, `make install`. The binary has to be on the `PATH` that
-kubectl sees, since kubectl runs it as the exec plugin. Check with:
+or, from a clone, `make install`. Check that kubectl finds it:
 
 ```sh
 kubectl plugin list
@@ -176,3 +195,6 @@ make test     # go test ./...
 make build    # bin/kubectl-bastion
 make install  # go install with the version stamped
 ```
+
+Releases are built by GoReleaser when a `v*` tag is pushed. The same job
+publishes the archives and updates the Homebrew cask in `Casks/`.

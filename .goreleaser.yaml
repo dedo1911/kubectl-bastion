@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: kubectl-bastion
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: kubectl-bastion
+    main: ./cmd/kubectl-bastion
+    binary: kubectl-bastion
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: kubectl-bastion
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    files:
+      - README.md
+
+homebrew_casks:
+  - name: kubectl-bastion
+    binaries: [kubectl-bastion]
+    homepage: https://github.com/dedo1911/kubectl-bastion
+    description: kubectl plugin to reach Kubernetes clusters through SSH jump hosts
+    # The tap lives in this same repository (Casks/), so the release job can
+    # publish it with its own GITHUB_TOKEN:
+    #   brew tap dedo1911/kubectl-bastion https://github.com/dedo1911/kubectl-bastion
+    #   brew install dedo1911/kubectl-bastion/kubectl-bastion   (full name: trusts the cask)
+    repository:
+      owner: dedo1911
+      name: kubectl-bastion
+      branch: main
+      token: "{{ .Env.GITHUB_TOKEN }}"
+    directory: Casks
+    commit_author:
+      name: github-actions[bot]
+      email: 41898282+github-actions[bot]@users.noreply.github.com
+    commit_msg_template: "chore(brew): update kubectl-bastion cask to {{ .Tag }} [skip ci]"
+    skip_upload: auto
+    hooks:
+      post:
+        # The binaries are not signed/notarized: without this macOS refuses to
+        # run a binary downloaded by Homebrew.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/kubectl-bastion"]
+          end
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^ci:"
+
+release:
+  github:
+    owner: dedo1911
+    name: kubectl-bastion
+  name_template: "v{{ .Version }}"
